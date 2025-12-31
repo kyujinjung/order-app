@@ -24,7 +24,33 @@ npm install
 cp .env.example .env
 ```
 
-### 3. 개발 서버 실행
+`.env` 파일에 PostgreSQL 연결 정보를 입력하세요:
+
+```bash
+PORT=3000
+DB_HOST=localhost
+DB_PORT=5432
+DB_NAME=order_app
+DB_USER=your_username
+DB_PASSWORD=your_password
+```
+
+### 3. 데이터베이스 초기화
+
+데이터베이스를 생성하고 스키마와 초기 데이터를 설정합니다:
+
+```bash
+# PostgreSQL에 데이터베이스 생성 (터미널에서)
+createdb order_app
+
+# 또는 psql 사용
+psql -U your_username -d postgres -c "CREATE DATABASE order_app;"
+
+# 스키마 및 시드 데이터 초기화
+npm run init-db
+```
+
+### 4. 개발 서버 실행
 
 ```bash
 npm run dev
@@ -32,7 +58,7 @@ npm run dev
 
 개발 모드에서는 `nodemon`이 사용되어 파일 변경 시 자동으로 서버가 재시작됩니다.
 
-### 4. 프로덕션 서버 실행
+### 5. 프로덕션 서버 실행
 
 ```bash
 npm start

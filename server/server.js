@@ -7,7 +7,7 @@ import { testConnection, closePool } from './db.js';
 dotenv.config();
 
 const app = express();
-const PORT = process.env.PORT || 3000;
+const PORT = process.env.PORT || 3001;
 
 // 미들웨어 설정
 app.use(cors()); // CORS 허용 (프런트엔드와 통신을 위해)
@@ -23,9 +23,12 @@ app.get('/', (req, res) => {
   });
 });
 
-// API 라우트 (추후 구현 예정)
-// app.use('/api/menus', menusRouter);
-// app.use('/api/orders', ordersRouter);
+// API 라우트
+import menusRouter from './routes/menus.js';
+import ordersRouter from './routes/orders.js';
+
+app.use('/api/menus', menusRouter);
+app.use('/api/orders', ordersRouter);
 
 // 404 핸들러
 app.use((req, res) => {
