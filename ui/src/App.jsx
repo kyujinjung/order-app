@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import './App.css'
 
 function App() {
@@ -205,19 +205,26 @@ function App() {
     )
   }
 
-  // 대시보드 통계 계산
-  const dashboardStats = {
+  // 대시보드 통계 계산 (메모이제이션)
+  const dashboardStats = useMemo(() => ({
     totalOrders: orders.length,
     receivedOrders: orders.filter(o => o.status === 'received').length,
     inProgressOrders: orders.filter(o => o.status === 'in_progress').length,
     completedOrders: orders.filter(o => o.status === 'completed').length
+  }), [orders])
+
+  // 재고 상태 상수
+  const STOCK_STATUS = {
+    OUT_OF_STOCK: { text: '품절', color: '#ef4444', threshold: 0 },
+    WARNING: { text: '주의', color: '#f59e0b', threshold: 5 },
+    NORMAL: { text: '정상', color: '#10b981', threshold: Infinity }
   }
 
   // 재고 상태 판단
   const getStockStatus = (stockCount) => {
-    if (stockCount === 0) return { text: '품절', color: '#ef4444' }
-    if (stockCount < 5) return { text: '주의', color: '#f59e0b' }
-    return { text: '정상', color: '#10b981' }
+    if (stockCount === STOCK_STATUS.OUT_OF_STOCK.threshold) return STOCK_STATUS.OUT_OF_STOCK
+    if (stockCount < STOCK_STATUS.WARNING.threshold) return STOCK_STATUS.WARNING
+    return STOCK_STATUS.NORMAL
   }
 
   // 날짜 포맷팅
@@ -266,8 +273,11 @@ function App() {
                         src={menu.imageUrl} 
                         alt={menu.name}
                         onError={(e) => {
-                          e.target.style.display = 'none';
-                          e.target.nextSibling.style.display = 'flex';
+                          const placeholder = e.target.nextElementSibling;
+                          if (placeholder) {
+                            e.target.style.display = 'none';
+                            placeholder.style.display = 'flex';
+                          }
                         }}
                       />
                     ) : null}
@@ -419,7 +429,7 @@ function App() {
               {orders.length === 0 ? (
                 <p className="empty-orders">주문이 없습니다.</p>
               ) : (
-                orders.map(order => (
+                [...orders].sort((a, b) => new Date(b.orderTime) - new Date(a.orderTime)).map(order => (
                   <div key={order.id} className="order-item">
                     <div className="order-info">
                       <div className="order-time">{formatDate(order.orderTime)}</div>
