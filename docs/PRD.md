@@ -425,3 +425,527 @@
 - 주문 상태 변경 실패 시 에러 메시지 표시 및 상태 유지
 - 네트워크 오류 시 적절한 에러 처리
 - 주문이 없을 때 빈 상태 메시지 표시
+
+## 6. 백엔드 개발 PRD
+
+### 6.1 데이터 모델
+
+#### 6.1.1 Menus (메뉴)
+메뉴 정보를 저장하는 테이블입니다.
+
+**필드:**
+- `id` (Primary Key): 메뉴 고유 ID (자동 증가)
+- `name` (String): 커피 이름 (예: "아메리카노(ICE)", "카페라떼")
+- `description` (String): 메뉴 설명
+- `price` (Number): 메뉴 기본 가격
+- `image` (String, Nullable): 이미지 URL 또는 파일 경로
+- `stock` (Number): 재고 수량 (기본값: 0)
+- `created_at` (Timestamp): 생성 일시
+- `updated_at` (Timestamp): 수정 일시
+
+#### 6.1.2 Options (옵션)
+메뉴 커스터마이징 옵션을 저장하는 테이블입니다.
+
+**필드:**
+- `id` (Primary Key): 옵션 고유 ID (자동 증가)
+- `name` (String): 옵션 이름 (예: "샷 추가", "시럽 추가")
+- `price` (Number): 옵션 추가 가격 (기본값: 0)
+- `menu_id` (Foreign Key): 연결할 메뉴 ID (Menus 테이블 참조)
+- `created_at` (Timestamp): 생성 일시
+- `updated_at` (Timestamp): 수정 일시
+
+**관계:**
+- Options는 Menus와 다대일(N:1) 관계
+- 하나의 메뉴는 여러 옵션을 가질 수 있음
+
+#### 6.1.3 Orders (주문)
+주문 정보를 저장하는 테이블입니다.
+
+**필드:**
+- `id` (Primary Key): 주문 고유 ID (자동 증가)
+- `order_time` (Timestamp): 주문 일시
+- `status` (String): 주문 상태
+  - 기본값: 'received' (주문 접수)
+  - 가능한 값: 'received' (주문 접수), 'in_progress' (제조 중), 'completed' (완료)
+- `total_amount` (Number): 주문 총 금액
+- `created_at` (Timestamp): 생성 일시
+- `updated_at` (Timestamp): 수정 일시
+
+#### 6.1.4 OrderItems (주문 항목)
+주문에 포함된 메뉴와 옵션 정보를 저장하는 테이블입니다.
+
+**필드:**
+- `id` (Primary Key): 주문 항목 고유 ID (자동 증가)
+- `order_id` (Foreign Key): 주문 ID (Orders 테이블 참조)
+- `menu_id` (Foreign Key): 메뉴 ID (Menus 테이블 참조)
+- `quantity` (Number): 주문 수량
+- `item_price` (Number): 해당 항목의 총 가격 (메뉴 가격 + 옵션 가격) × 수량
+- `created_at` (Timestamp): 생성 일시
+
+**관계:**
+- OrderItems는 Orders와 다대일(N:1) 관계
+- OrderItems는 Menus와 다대일(N:1) 관계
+- 하나의 주문은 여러 주문 항목을 가질 수 있음
+
+#### 6.1.5 OrderItemOptions (주문 항목 옵션)
+주문 항목에 선택된 옵션 정보를 저장하는 테이블입니다.
+
+**필드:**
+- `id` (Primary Key): 주문 항목 옵션 고유 ID (자동 증가)
+- `order_item_id` (Foreign Key): 주문 항목 ID (OrderItems 테이블 참조)
+- `option_id` (Foreign Key): 옵션 ID (Options 테이블 참조)
+- `created_at` (Timestamp): 생성 일시
+
+**관계:**
+- OrderItemOptions는 OrderItems와 다대일(N:1) 관계
+- OrderItemOptions는 Options와 다대일(N:1) 관계
+- 하나의 주문 항목은 여러 옵션을 가질 수 있음
+
+### 6.2 데이터 스키마를 위한 사용자 흐름
+
+#### 6.2.1 메뉴 조회 흐름
+1. 사용자가 '주문하기' 화면에 접속
+2. 프런트엔드에서 서버에 메뉴 목록 조회 API 요청
+3. 서버는 Menus 테이블에서 모든 메뉴 정보를 조회
+4. 각 메뉴에 연결된 Options 정보도 함께 조회 (JOIN 또는 별도 쿼리)
+5. 재고 수량(stock)은 관리자 화면에만 표시되므로, 일반 사용자 조회 시 제외하거나 별도 필드로 구분
+6. 조회된 메뉴 목록을 JSON 형식으로 반환
+7. 프런트엔드는 받은 데이터를 화면에 표시
+
+#### 6.2.2 장바구니 및 주문 생성 흐름
+1. 사용자가 앱 화면에서 커피 메뉴를 선택하고 옵션을 선택
+2. 선택 정보는 프런트엔드의 장바구니에 임시 저장 (클라이언트 측 상태 관리)
+3. 장바구니에 담긴 정보는 화면에 표시됨
+4. 사용자가 장바구니에서 '주문하기' 버튼 클릭
+5. 프런트엔드에서 주문 생성 API 요청 전송
+   - 요청 데이터: 주문 항목 목록 (메뉴 ID, 수량, 선택한 옵션 ID 배열), 총 금액
+6. 서버는 다음 작업을 수행:
+   - Orders 테이블에 새 주문 레코드 생성 (order_time은 현재 시간, status는 'received')
+   - 각 주문 항목에 대해:
+     - OrderItems 테이블에 레코드 생성
+     - 선택된 옵션에 대해 OrderItemOptions 테이블에 레코드 생성
+     - 해당 메뉴의 재고 수량(stock)을 주문 수량만큼 감소
+   - 트랜잭션을 사용하여 모든 작업이 성공하거나 모두 롤백되도록 보장
+7. 주문 생성 성공 시 주문 ID와 함께 응답 반환
+8. 프런트엔드는 장바구니를 비우고 주문 완료 메시지 표시
+
+#### 6.2.3 관리자 주문 현황 조회 흐름
+1. 관리자가 관리자 화면에 접속
+2. 프런트엔드에서 서버에 주문 목록 조회 API 요청
+3. 서버는 Orders 테이블에서 모든 주문을 조회
+4. 각 주문에 대해:
+   - OrderItems를 조회하여 주문 항목 정보 가져오기
+   - 각 주문 항목의 메뉴 정보(Menus) 조회
+   - 각 주문 항목의 선택된 옵션(OrderItemOptions → Options) 조회
+5. 주문 목록을 최신순으로 정렬하여 반환
+6. 프런트엔드는 받은 데이터를 '주문 현황' 섹션에 표시
+7. 각 주문의 기본 상태는 '주문 접수'(received)로 표시
+
+#### 6.2.4 주문 상태 변경 흐름
+1. 관리자가 주문 현황에서 '주문 접수' 버튼 클릭
+2. 프런트엔드에서 주문 상태 변경 API 요청 전송
+   - 요청 데이터: 주문 ID, 변경할 상태
+3. 서버는 Orders 테이블에서 해당 주문을 찾아 상태를 업데이트
+   - '주문 접수'(received) → '제조 중'(in_progress)
+   - '제조 중'(in_progress) → '완료'(completed)
+4. 상태 변경 성공 시 업데이트된 주문 정보 반환
+5. 프런트엔드는 주문 목록을 다시 조회하거나 해당 주문만 업데이트하여 화면 갱신
+6. 대시보드 통계도 자동으로 업데이트
+
+### 6.3 API 설계
+
+#### 6.3.1 메뉴 조회 API
+
+**엔드포인트:** `GET /api/menus`
+
+**설명:** 데이터베이스에서 커피 메뉴 목록을 불러와서 반환합니다.
+
+**요청:**
+- 파라미터: 없음
+- 헤더: 일반 HTTP 요청
+
+**응답:**
+```json
+{
+  "success": true,
+  "data": [
+    {
+      "id": 1,
+      "name": "아메리카노(ICE)",
+      "description": "시원한 아메리카노",
+      "price": 4000,
+      "image": "/images/americano-ice.jpg",
+      "options": [
+        {
+          "id": 1,
+          "name": "샷 추가",
+          "price": 500
+        },
+        {
+          "id": 2,
+          "name": "시럽 추가",
+          "price": 0
+        }
+      ]
+    }
+  ]
+}
+```
+
+**에러 응답:**
+```json
+{
+  "success": false,
+  "error": "메뉴 조회에 실패했습니다."
+}
+```
+
+#### 6.3.2 주문 생성 API
+
+**엔드포인트:** `POST /api/orders`
+
+**설명:** 사용자가 커피를 선택하고 주문하기 버튼을 누르면, 주문 정보를 데이터베이스에 저장합니다. 주문 정보에 따라 메뉴 목록의 재고도 수정됩니다.
+
+**요청:**
+```json
+{
+  "items": [
+    {
+      "menuId": 1,
+      "quantity": 2,
+      "selectedOptions": [1, 2]
+    },
+    {
+      "menuId": 2,
+      "quantity": 1,
+      "selectedOptions": []
+    }
+  ],
+  "totalAmount": 12500
+}
+```
+
+**응답:**
+```json
+{
+  "success": true,
+  "data": {
+    "orderId": 1,
+    "orderTime": "2024-07-31T13:00:00Z",
+    "status": "received",
+    "totalAmount": 12500
+  }
+}
+```
+
+**에러 응답:**
+- 재고 부족 시:
+```json
+{
+  "success": false,
+  "error": "재고가 부족합니다.",
+  "menuId": 1,
+  "availableStock": 5
+}
+```
+
+- 기타 에러:
+```json
+{
+  "success": false,
+  "error": "주문 생성에 실패했습니다."
+}
+```
+
+**비즈니스 로직:**
+1. 요청 데이터 유효성 검증
+2. 각 주문 항목에 대해 재고 확인
+3. 재고가 충분한지 검증 (주문 수량 ≤ 현재 재고)
+4. 트랜잭션 시작
+5. Orders 테이블에 주문 레코드 생성
+6. 각 주문 항목에 대해:
+   - OrderItems 테이블에 레코드 생성
+   - 선택된 옵션에 대해 OrderItemOptions 테이블에 레코드 생성
+   - Menus 테이블에서 해당 메뉴의 재고 수량 감소
+7. 트랜잭션 커밋
+8. 주문 정보 반환
+
+#### 6.3.3 주문 조회 API
+
+**엔드포인트:** `GET /api/orders/:orderId`
+
+**설명:** 주문 ID를 전달하면 해당 주문 정보를 보여줍니다.
+
+**요청:**
+- 경로 파라미터: `orderId` (주문 ID)
+
+**응답:**
+```json
+{
+  "success": true,
+  "data": {
+    "id": 1,
+    "orderTime": "2024-07-31T13:00:00Z",
+    "status": "received",
+    "totalAmount": 12500,
+    "items": [
+      {
+        "menuId": 1,
+        "menuName": "아메리카노(ICE)",
+        "quantity": 2,
+        "itemPrice": 9000,
+        "options": [
+          {
+            "id": 1,
+            "name": "샷 추가",
+            "price": 500
+          },
+          {
+            "id": 2,
+            "name": "시럽 추가",
+            "price": 0
+          }
+        ]
+      },
+      {
+        "menuId": 2,
+        "menuName": "카페라떼",
+        "quantity": 1,
+        "itemPrice": 5000,
+        "options": []
+      }
+    ]
+  }
+}
+```
+
+**에러 응답:**
+```json
+{
+  "success": false,
+  "error": "주문을 찾을 수 없습니다."
+}
+```
+
+#### 6.3.4 주문 목록 조회 API
+
+**엔드포인트:** `GET /api/orders`
+
+**설명:** 모든 주문 목록을 조회합니다. 관리자 화면의 주문 현황에 사용됩니다.
+
+**요청:**
+- 쿼리 파라미터 (선택):
+  - `status`: 주문 상태 필터링 (예: `?status=received`)
+  - `limit`: 페이지당 항목 수 (기본값: 50)
+  - `offset`: 페이지 오프셋 (기본값: 0)
+
+**응답:**
+```json
+{
+  "success": true,
+  "data": [
+    {
+      "id": 1,
+      "orderTime": "2024-07-31T13:00:00Z",
+      "status": "received",
+      "totalAmount": 12500,
+      "items": [
+        {
+          "menuId": 1,
+          "menuName": "아메리카노(ICE)",
+          "quantity": 2
+        }
+      ]
+    }
+  ],
+  "pagination": {
+    "total": 10,
+    "limit": 50,
+    "offset": 0
+  }
+}
+```
+
+#### 6.3.5 주문 상태 변경 API
+
+**엔드포인트:** `PATCH /api/orders/:orderId/status`
+
+**설명:** 주문 상태를 변경합니다.
+
+**요청:**
+- 경로 파라미터: `orderId` (주문 ID)
+- 요청 본문:
+```json
+{
+  "status": "in_progress"
+}
+```
+
+**응답:**
+```json
+{
+  "success": true,
+  "data": {
+    "id": 1,
+    "status": "in_progress",
+    "updatedAt": "2024-07-31T13:30:00Z"
+  }
+}
+```
+
+**에러 응답:**
+```json
+{
+  "success": false,
+  "error": "유효하지 않은 상태 변경입니다."
+}
+```
+
+#### 6.3.6 재고 조회 API
+
+**엔드포인트:** `GET /api/menus/stock`
+
+**설명:** 모든 메뉴의 재고 정보를 조회합니다. 관리자 화면의 재고 현황에 사용됩니다.
+
+**요청:**
+- 파라미터: 없음
+
+**응답:**
+```json
+{
+  "success": true,
+  "data": [
+    {
+      "menuId": 1,
+      "menuName": "아메리카노(ICE)",
+      "stock": 10
+    },
+    {
+      "menuId": 2,
+      "menuName": "카페라떼",
+      "stock": 5
+    }
+  ]
+}
+```
+
+#### 6.3.7 재고 조정 API
+
+**엔드포인트:** `PATCH /api/menus/:menuId/stock`
+
+**설명:** 메뉴의 재고를 조정합니다.
+
+**요청:**
+- 경로 파라미터: `menuId` (메뉴 ID)
+- 요청 본문:
+```json
+{
+  "change": 1
+}
+```
+- `change`: 재고 변경량 (+1 또는 -1)
+
+**응답:**
+```json
+{
+  "success": true,
+  "data": {
+    "menuId": 1,
+    "menuName": "아메리카노(ICE)",
+    "stock": 11
+  }
+}
+```
+
+**에러 응답:**
+- 재고가 0 이하로 내려갈 경우:
+```json
+{
+  "success": false,
+  "error": "재고는 0 이하로 내려갈 수 없습니다."
+}
+```
+
+#### 6.3.8 주문 통계 조회 API
+
+**엔드포인트:** `GET /api/orders/statistics`
+
+**설명:** 주문 통계 정보를 조회합니다. 관리자 대시보드에 사용됩니다.
+
+**요청:**
+- 파라미터: 없음
+
+**응답:**
+```json
+{
+  "success": true,
+  "data": {
+    "totalOrders": 10,
+    "receivedOrders": 3,
+    "inProgressOrders": 2,
+    "completedOrders": 5
+  }
+}
+```
+
+### 6.4 데이터베이스 스키마 설계
+
+#### 6.4.1 테이블 관계도
+```
+Menus (1) ────< (N) Options
+  │
+  │ (1)
+  │
+  │ (N)
+  │
+OrderItems (N) ────< (1) Orders
+  │
+  │ (1)
+  │
+  │ (N)
+  │
+OrderItemOptions (N) ────< (1) Options
+```
+
+#### 6.4.2 인덱스 설계
+- `Menus.id`: Primary Key (자동 인덱스)
+- `Options.menu_id`: Foreign Key 인덱스
+- `Orders.id`: Primary Key (자동 인덱스)
+- `Orders.status`: 상태별 조회를 위한 인덱스
+- `Orders.order_time`: 시간순 정렬을 위한 인덱스
+- `OrderItems.order_id`: Foreign Key 인덱스
+- `OrderItems.menu_id`: Foreign Key 인덱스
+- `OrderItemOptions.order_item_id`: Foreign Key 인덱스
+- `OrderItemOptions.option_id`: Foreign Key 인덱스
+
+### 6.5 에러 처리 및 검증
+
+#### 6.5.1 공통 에러 응답 형식
+```json
+{
+  "success": false,
+  "error": "에러 메시지",
+  "code": "ERROR_CODE"
+}
+```
+
+#### 6.5.2 주요 검증 사항
+- 주문 생성 시:
+  - 메뉴 ID 유효성 검증
+  - 수량이 1 이상인지 확인
+  - 선택된 옵션 ID가 해당 메뉴에 속하는지 확인
+  - 재고 수량 확인
+  - 총 금액 계산 검증
+- 주문 상태 변경 시:
+  - 유효한 상태 전환인지 확인 (received → in_progress → completed)
+  - 주문이 존재하는지 확인
+- 재고 조정 시:
+  - 재고가 0 이하로 내려가지 않도록 검증
+  - 메뉴가 존재하는지 확인
+
+### 6.6 성능 고려사항
+
+- 주문 목록 조회 시 페이지네이션 적용
+- 자주 조회되는 메뉴 목록은 캐싱 고려
+- 대량 주문 시 트랜잭션 최적화
+- 데이터베이스 연결 풀 관리

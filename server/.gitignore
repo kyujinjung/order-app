@@ -1,0 +1,86 @@
+# 의존성
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+# package-lock.json은 버전 관리에 포함 (의존성 버전 고정을 위해)
+# yarn.lock, pnpm-lock.yaml도 마찬가지
+
+# 환경 변수 및 설정
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+.env.*.local
+
+# 로그 파일
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# 운영체제 파일
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+Desktop.ini
+
+# IDE 및 에디터 설정
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+*.sublime-project
+*.sublime-workspace
+.project
+.classpath
+.settings/
+*.code-workspace
+
+# 빌드 및 배포 파일
+dist/
+build/
+out/
+.next/
+.nuxt/
+.cache/
+
+# 테스트 및 커버리지
+coverage/
+.nyc_output/
+*.lcov
+.jest/
+
+# 임시 파일
+tmp/
+temp/
+*.tmp
+*.temp
+.cache/
+
+# 데이터베이스 관련
+*.sql.backup
+*.dump
+*.db
+*.sqlite
+*.sqlite3
+
+# 기타
+*.pid
+*.seed
+*.pid.lock
+.npm
+.eslintcache
+.stylelintcache
+
