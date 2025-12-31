@@ -313,6 +313,244 @@
   color: #333;
 }
 
+/* 관리자 화면 */
+.admin-content {
+  flex: 1;
+  padding: 40px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+.admin-section {
+  background-color: #f9fafb;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  padding: 24px;
+}
+
+.section-title {
+  font-size: 20px;
+  font-weight: 600;
+  color: #333;
+  margin-bottom: 20px;
+}
+
+/* 대시보드 통계 */
+.dashboard-stats {
+  display: flex;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+
+.stat-item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px 24px;
+  background-color: #ffffff;
+  border-radius: 4px;
+  border: 1px solid #e0e0e0;
+  min-width: 120px;
+}
+
+.stat-label {
+  font-size: 14px;
+  color: #666;
+}
+
+.stat-value {
+  font-size: 24px;
+  font-weight: 700;
+  color: #333;
+}
+
+/* 재고 현황 */
+.stock-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 20px;
+}
+
+.stock-card {
+  background-color: #ffffff;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.stock-info {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.stock-menu-name {
+  font-size: 16px;
+  font-weight: 600;
+  color: #333;
+  margin: 0;
+}
+
+.stock-details {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.stock-count {
+  font-size: 18px;
+  font-weight: 600;
+  color: #333;
+}
+
+.stock-status {
+  font-size: 14px;
+  font-weight: 500;
+  padding: 4px 12px;
+  border-radius: 12px;
+  background-color: rgba(0, 0, 0, 0.05);
+}
+
+.stock-controls {
+  display: flex;
+  gap: 8px;
+}
+
+.stock-button {
+  width: 40px;
+  height: 40px;
+  border: 1px solid #e0e0e0;
+  background-color: #ffffff;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 20px;
+  font-weight: 600;
+  color: #333;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.stock-button:hover:not(:disabled) {
+  background-color: #f5f5f5;
+  border-color: #2563eb;
+  color: #2563eb;
+}
+
+.stock-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.stock-increase {
+  flex: 1;
+}
+
+.stock-decrease {
+  flex: 1;
+}
+
+/* 주문 현황 */
+.orders-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.empty-orders {
+  color: #999;
+  font-size: 14px;
+  padding: 40px 0;
+  text-align: center;
+}
+
+.order-item {
+  background-color: #ffffff;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  padding: 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+}
+
+.order-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.order-time {
+  font-size: 14px;
+  font-weight: 600;
+  color: #333;
+}
+
+.order-items {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.order-item-detail {
+  font-size: 14px;
+  color: #666;
+}
+
+.order-amount {
+  font-size: 16px;
+  font-weight: 600;
+  color: #333;
+}
+
+.order-actions {
+  display: flex;
+  align-items: center;
+}
+
+.status-button {
+  padding: 10px 20px;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+  transition: background-color 0.2s;
+}
+
+.status-in-progress {
+  background-color: #2563eb;
+  color: #ffffff;
+}
+
+.status-in-progress:hover {
+  background-color: #1d4ed8;
+}
+
+.status-completed {
+  background-color: #10b981;
+  color: #ffffff;
+}
+
+.status-completed:hover {
+  background-color: #059669;
+}
+
+.status-completed-text {
+  font-size: 14px;
+  font-weight: 500;
+  color: #10b981;
+  padding: 10px 20px;
+}
+
 /* 반응형 디자인 */
 @media (max-width: 768px) {
   .app {
@@ -338,6 +576,31 @@
   .cart-content {
     grid-template-columns: 1fr;
     gap: 20px;
+  }
+
+  .admin-content {
+    padding: 20px;
+  }
+
+  .dashboard-stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .stock-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .order-item {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .order-actions {
+    width: 100%;
+  }
+
+  .status-button {
+    width: 100%;
   }
 }
 
