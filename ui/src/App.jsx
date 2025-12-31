@@ -235,6 +235,10 @@ function App() {
   // 주문 상태 변경
   const changeOrderStatus = async (orderId, newStatus) => {
     try {
+      // 현재 주문의 이전 상태 저장
+      const currentOrder = orders.find(order => order.id === orderId)
+      const previousStatus = currentOrder?.status
+      
       // 주문 상태 변경
       await orderAPI.updateOrderStatus(orderId, newStatus)
       
@@ -244,17 +248,21 @@ function App() {
         orderAPI.getStatistics()
       ])
       
-      // 주문 목록 업데이트
+      // 주문 목록 업데이트 및 통계 계산
+      let updatedOrdersList = null
+      
       if (results[0].status === 'fulfilled') {
-        setOrders(results[0].value)
+        updatedOrdersList = results[0].value
+        setOrders(updatedOrdersList)
       } else {
         console.error('주문 목록 새로고침 실패:', results[0].reason)
         // 상태 변경은 성공했으므로 로컬 상태만 업데이트
-        setOrders(prevOrders =>
-          prevOrders.map(order =>
+        setOrders(prevOrders => {
+          updatedOrdersList = prevOrders.map(order =>
             order.id === orderId ? { ...order, status: newStatus } : order
           )
-        )
+          return updatedOrdersList
+        })
       }
       
       // 통계 업데이트
@@ -262,18 +270,16 @@ function App() {
         setDashboardStats(results[1].value)
       } else {
         console.error('통계 새로고침 실패:', results[1].reason)
-        // 로컬 통계 업데이트
-        setDashboardStats(prevStats => {
-          const newStats = { ...prevStats }
-          if (newStatus === 'in_progress') {
-            newStats.receivedOrders = Math.max(0, prevStats.receivedOrders - 1)
-            newStats.inProgressOrders = prevStats.inProgressOrders + 1
-          } else if (newStatus === 'completed') {
-            newStats.inProgressOrders = Math.max(0, prevStats.inProgressOrders - 1)
-            newStats.completedOrders = prevStats.completedOrders + 1
+        // 로컬 통계 업데이트 (업데이트된 주문 목록을 기반으로 재계산)
+        if (updatedOrdersList) {
+          const newStats = {
+            totalOrders: updatedOrdersList.length,
+            receivedOrders: updatedOrdersList.filter(o => o.status === 'received').length,
+            inProgressOrders: updatedOrdersList.filter(o => o.status === 'in_progress').length,
+            completedOrders: updatedOrdersList.filter(o => o.status === 'completed').length
           }
-          return newStats
-        })
+          setDashboardStats(newStats)
+        }
       }
     } catch (error) {
       console.error('주문 상태 변경 실패:', error)

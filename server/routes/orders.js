@@ -81,6 +81,38 @@ router.get('/', async (req, res) => {
   }
 });
 
+// GET /api/orders/statistics - 주문 통계 조회 (구체적인 라우트를 동적 라우트보다 먼저 정의)
+router.get('/statistics', async (req, res) => {
+  try {
+    const result = await query(`
+      SELECT 
+        COUNT(*) FILTER (WHERE status = 'received') as "receivedOrders",
+        COUNT(*) FILTER (WHERE status = 'in_progress') as "inProgressOrders",
+        COUNT(*) FILTER (WHERE status = 'completed') as "completedOrders",
+        COUNT(*) as "totalOrders"
+      FROM orders
+    `);
+
+    const stats = result.rows[0];
+
+    res.json({
+      success: true,
+      data: {
+        totalOrders: parseInt(stats.totalOrders),
+        receivedOrders: parseInt(stats.receivedOrders),
+        inProgressOrders: parseInt(stats.inProgressOrders),
+        completedOrders: parseInt(stats.completedOrders)
+      }
+    });
+  } catch (error) {
+    console.error('주문 통계 조회 오류:', error);
+    res.status(500).json({
+      success: false,
+      error: '주문 통계 조회에 실패했습니다.'
+    });
+  }
+});
+
 // GET /api/orders/:orderId - 주문 상세 조회
 router.get('/:orderId', async (req, res) => {
   try {
@@ -374,38 +406,6 @@ router.patch('/:orderId/status', async (req, res) => {
     res.status(500).json({
       success: false,
       error: '주문 상태 변경에 실패했습니다.'
-    });
-  }
-});
-
-// GET /api/orders/statistics - 주문 통계 조회
-router.get('/statistics', async (req, res) => {
-  try {
-    const result = await query(`
-      SELECT 
-        COUNT(*) FILTER (WHERE status = 'received') as "receivedOrders",
-        COUNT(*) FILTER (WHERE status = 'in_progress') as "inProgressOrders",
-        COUNT(*) FILTER (WHERE status = 'completed') as "completedOrders",
-        COUNT(*) as "totalOrders"
-      FROM orders
-    `);
-
-    const stats = result.rows[0];
-
-    res.json({
-      success: true,
-      data: {
-        totalOrders: parseInt(stats.totalOrders),
-        receivedOrders: parseInt(stats.receivedOrders),
-        inProgressOrders: parseInt(stats.inProgressOrders),
-        completedOrders: parseInt(stats.completedOrders)
-      }
-    });
-  } catch (error) {
-    console.error('주문 통계 조회 오류:', error);
-    res.status(500).json({
-      success: false,
-      error: '주문 통계 조회에 실패했습니다.'
     });
   }
 });
