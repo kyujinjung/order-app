@@ -5,18 +5,37 @@ dotenv.config();
 
 const { Pool } = pkg;
 
-// PostgreSQL 연결 풀 생성
-const pool = new Pool({
-  host: process.env.DB_HOST || 'localhost',
-  port: process.env.DB_PORT || 5432,
-  database: process.env.DB_NAME || 'order_app',
-  user: process.env.DB_USER,
-  password: process.env.DB_PASSWORD,
-  // 연결 풀 설정
+// PostgreSQL 연결 설정
+// Render.com은 DATABASE_URL 환경 변수를 제공할 수 있음
+let poolConfig;
+
+if (process.env.DATABASE_URL) {
+  // DATABASE_URL이 있으면 사용 (Render.com 등)
+  poolConfig = {
+    connectionString: process.env.DATABASE_URL,
+    ssl: process.env.NODE_ENV === 'production' ? { rejectUnauthorized: false } : false,
+  };
+} else {
+  // 개별 환경 변수 사용 (로컬 개발 등)
+  poolConfig = {
+    host: process.env.DB_HOST || 'localhost',
+    port: process.env.DB_PORT || 5432,
+    database: process.env.DB_NAME || 'order_app',
+    user: process.env.DB_USER,
+    password: process.env.DB_PASSWORD,
+  };
+}
+
+// 연결 풀 설정 추가
+poolConfig = {
+  ...poolConfig,
   max: 20, // 최대 연결 수
   idleTimeoutMillis: 30000, // 유휴 연결 타임아웃 (30초)
   connectionTimeoutMillis: 2000, // 연결 타임아웃 (2초)
-});
+};
+
+// PostgreSQL 연결 풀 생성
+const pool = new Pool(poolConfig);
 
 // 연결 풀 이벤트 리스너
 pool.on('connect', () => {
